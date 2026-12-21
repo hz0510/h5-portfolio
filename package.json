@@ -1,0 +1,12 @@
+{
+  "name": "h5-project-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Responsive static portfolio for three selected projects",
+  "scripts": {
+    "test": "node --test tests/portfolio.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}
