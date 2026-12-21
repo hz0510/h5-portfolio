@@ -16,7 +16,8 @@ const exists = (relative) => fs.existsSync(path.join(ROOT, relative));
 function loadData() {
   const sandbox = { window: {} };
   vm.runInNewContext(read('assets/js/projects-data.js'), sandbox, { filename: 'projects-data.js' });
-  return sandbox.window.PORTFOLIO_DATA;
+  // Round-trip through JSON so arrays/objects come from this realm for deepStrictEqual.
+  return JSON.parse(JSON.stringify(sandbox.window.PORTFOLIO_DATA));
 }
 
 function findBrowser() {
@@ -220,21 +221,33 @@ test('phone: tabs, hash routing, reload, back, placeholders, keyboard and overfl
   await page.locator('.project-tab[data-project="nearby"]').focus();
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(
-    () => location.hash === '#fuyao' && document.activeElement?.dataset?.project === 'fuyao',
+    () =>
+      location.hash === '#fuyao' &&
+      document.activeElement?.dataset?.project === 'fuyao' &&
+      document.querySelector('.project-tab[aria-current="page"]')?.dataset.project === 'fuyao',
   );
   assert.equal(await page.locator('.project-tab[aria-current="page"]').getAttribute('data-project'), 'fuyao');
   await page.keyboard.press('End');
   await page.waitForFunction(
-    () => location.hash === '#mall' && document.activeElement?.dataset?.project === 'mall',
+    () =>
+      location.hash === '#mall' &&
+      document.activeElement?.dataset?.project === 'mall' &&
+      document.querySelector('.project-tab[aria-current="page"]')?.dataset.project === 'mall',
   );
   assert.equal(await page.locator('#project-panel h1').innerText(), '商城项目');
   await page.keyboard.press('Home');
   await page.waitForFunction(
-    () => location.hash === '#nearby' && document.activeElement?.dataset?.project === 'nearby',
+    () =>
+      location.hash === '#nearby' &&
+      document.activeElement?.dataset?.project === 'nearby' &&
+      document.querySelector('.project-tab[aria-current="page"]')?.dataset.project === 'nearby',
   );
   await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(
-    () => location.hash === '#mall' && document.activeElement?.dataset?.project === 'mall',
+    () =>
+      location.hash === '#mall' &&
+      document.activeElement?.dataset?.project === 'mall' &&
+      document.querySelector('.project-tab[aria-current="page"]')?.dataset.project === 'mall',
   );
 
   // Next-project link wraps from mall back to nearby.
@@ -303,6 +316,45 @@ test('responsive: phone / tablet / desktop widths, no overflow, column counts', 
     }
     await context.close();
   }
+});
+
+test('media slots render real images/video once data paths are provided', async () => {
+  const context = await browser.newContext({ viewport: { width: 1000, height: 900 } });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    let value;
+    Object.defineProperty(window, 'PORTFOLIO_DATA', {
+      configurable: true,
+      get() {
+        return value;
+      },
+      set(next) {
+        const nearby = next.projects.find((project) => project.id === 'nearby');
+        const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+        nearby.media.screenshots = [
+          { src: pixel, alt: '附近列表示意', caption: '附近列表' },
+          { src: pixel, alt: '聊天界面示意' },
+        ];
+        nearby.media.video = {
+          src: 'data:video/mp4;base64,AAAA',
+          poster: pixel,
+          caption: '功能演示',
+        };
+        value = next;
+      },
+    });
+  });
+  await page.goto(baseUrl, { waitUntil: 'load' });
+  await page.waitForSelector('#project-panel h1');
+  assert.equal(await page.locator('.shot-grid > *').count(), 3);
+  assert.equal(await page.locator('.shot-card img').count(), 2);
+  assert.equal(await page.locator('.shot-placeholder').count(), 1);
+  assert.equal(await page.locator('.shot-card img').first().getAttribute('alt'), '附近列表示意');
+  assert.equal(await page.locator('.shot-caption').first().innerText(), '附近列表');
+  assert.equal(await page.locator('.video-card video').count(), 1);
+  assert.equal(await page.locator('.video-caption').innerText(), '功能演示');
+  assert.equal(await page.locator('.video-placeholder').count(), 0);
+  await context.close();
 });
 
 test('file:// preview works without fetch or external requests', async () => {
