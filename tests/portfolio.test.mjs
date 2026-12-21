@@ -361,7 +361,9 @@ test('fuyao page renders the two real before/after screenshots with captions and
   assert.equal(await page.locator('.compare-stat').count(), 3);
   assert.match(await page.locator('.compare-summary').innerText(), /首单免费/);
   assert.match(await page.locator('.compare-summary').innerText(), /本机号码一键登录/);
+  assert.match(await page.locator('.compare-summary').innerText(), /原有的十年运势入口/);
   assert.match(await page.locator('.compare-points').innerText(), /品牌与登录/);
+  assert.match(await page.locator('.compare-points').innerText(), /通用分类入口/);
   assert.match(await page.locator('.compare-points').innerText(), /61 增至 65/);
   assert.equal(await page.locator('.project-section--compare .section-heading h2').innerText(), '改造前后');
   const overflow = await page.evaluate(() => ({
