@@ -126,26 +126,36 @@ test('project data matches the approved structure and copy', () => {
   assert.match(mall.modules[2].title, /直播/);
 });
 
-test('fuyao includes a populated before/after H5 comparison with real screenshot files', () => {
+test('fuyao includes five populated before/after H5 cases with real screenshot files', () => {
   const fuyao = loadData().projects.find((project) => project.id === 'fuyao');
   const compare = fuyao.beforeAfter;
   assert.ok(compare, 'fuyao.beforeAfter must exist');
-  assert.equal(compare.before.label, '改造前');
-  assert.equal(compare.after.label, '改造后');
-  assert.equal(compare.points.length, 3);
+  assert.deepEqual(compare.cases.map((item) => item.id), ['home', 'master', 'recharge', 'first-order', 'followup']);
+  assert.equal(compare.cases.length, 5);
+  assert.equal(compare.alsoChanged.length, 4, 'changes without screenshots are described in text');
   assert.equal(compare.stats.length, 3);
-  assert.ok(compare.summary.length > 50, 'comparison summary should explain the redesign');
-  for (const [key, suffix] of [['before', 'before'], ['after', 'after']]) {
-    const item = compare[key];
-    assert.equal(item.src, `./assets/media/fuyao/h5-${suffix}.png`);
-    assert.ok(item.alt.length > 20, `${key} alt text`);
-    assert.ok(item.caption.length > 4, `${key} caption`);
-    assert.equal(item.width, 780);
-    assert.equal(item.height, 1688);
-    const file = path.join(ROOT, item.src.replace(/^\.\//, ''));
-    assert.ok(fs.existsSync(file), `Missing comparison image ${file}`);
-    assert.ok(fs.statSync(file).size > 500000, `Comparison image too small: ${file}`);
+  const imageSources = new Set();
+  for (const item of compare.cases) {
+    assert.ok(item.title && item.tag && item.lead, `${item.id} heading fields`);
+    assert.ok(item.summary.length > 45, `${item.id} summary should explain the change`);
+    assert.ok(item.before.label === '改造前' && item.after.label === '改造后', `${item.id} labels`);
+    for (const [key, side] of [['before', item.before], ['after', item.after]]) {
+      assert.match(side.src, /^\.\/assets\/media\/fuyao\/h5\/\d{2}-[a-z-]+\.png$/);
+      assert.ok(side.alt.length > 20, `${item.id} ${key} alt text`);
+      assert.ok(side.caption.length > 4, `${item.id} ${key} caption`);
+      assert.equal(side.width, 780);
+      assert.ok(imageSources.add(side.src), `Duplicate comparison image ${side.src}`);
+      const file = path.join(ROOT, side.src.replace(/^\.\//, ''));
+      assert.ok(fs.existsSync(file), `Missing comparison image ${file}`);
+      assert.ok(fs.statSync(file).size > 50000, `Comparison image too small: ${file}`);
+      const png = fs.readFileSync(file);
+      assert.equal(png.toString('ascii', 1, 4), 'PNG', `${file} must be PNG`);
+      assert.equal(png.readUInt32BE(16), side.width, `${file} width matches metadata`);
+      assert.equal(png.readUInt32BE(20), side.height, `${file} height matches metadata`);
+    }
   }
+  assert.equal(imageSources.size, 10);
+  assert.equal(compare.cases.filter((item) => item.tag === '新增能力').length, 2);
 });
 
 test('site is self-contained, relative, and contains no project secrets', () => {
@@ -340,32 +350,49 @@ test('responsive: phone / tablet / desktop widths, no overflow, column counts', 
   }
 });
 
-test('fuyao page renders the two real before/after screenshots with captions and notes', async () => {
+test('fuyao page renders five switchable before/after cases, real screenshots and text-only changes', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto(`${baseUrl}#fuyao`, { waitUntil: 'load' });
   await page.waitForSelector('.compare-card img');
-  assert.equal(await page.locator('.compare-card').count(), 2);
-  assert.deepEqual(await page.locator('.compare-label').allInnerTexts(), ['改造前', '改造后']);
-  await page.locator('.compare-grid').scrollIntoViewIfNeeded();
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('.compare-card img')].every((image) => image.complete && image.naturalWidth > 0),
-  );
-  const dimensions = await page.locator('.compare-card img').evaluateAll((images) =>
-    images.map((image) => [image.naturalWidth, image.naturalHeight]),
-  );
-  assert.deepEqual(dimensions, [[780, 1688], [780, 1688]]);
-  assert.match(await page.locator('.compare-caption').first().innerText(), /原版快照/);
-  assert.match(await page.locator('.compare-caption').last().innerText(), /当前线上/);
-  assert.equal(await page.locator('.compare-point').count(), 3);
+  const cases = loadData().projects.find((project) => project.id === 'fuyao').beforeAfter.cases;
+  assert.equal(await page.locator('[role="tab"]').count(), 5);
+  assert.equal(await page.locator('.compare-card').count(), 10);
+  assert.equal(await page.locator('.compare-case:not([hidden])').count(), 1);
+  assert.equal(await page.locator('.compare-tab[aria-selected="true"]').getAttribute('data-compare-tab'), 'home');
+
+  for (const item of cases) {
+    await page.locator(`[data-compare-tab="${item.id}"]`).click();
+    assert.equal(await page.locator('.compare-case:not([hidden])').count(), 1, `${item.id} only one visible panel`);
+    assert.equal(await page.locator(`[data-compare-panel="${item.id}"]`).isVisible(), true, `${item.id} visible`);
+    assert.equal(await page.locator('.compare-case:not([hidden]) .compare-case-title').innerText(), item.title);
+    assert.equal(await page.locator(`[data-compare-tab="${item.id}"]`).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('.compare-tab[aria-selected="true"]').count(), 1);
+    assert.deepEqual(await page.locator('.compare-case:not([hidden]) .compare-label').allInnerTexts(), ['改造前', '改造后']);
+    const panel = page.locator('.compare-case:not([hidden])');
+    await panel.locator('.compare-grid').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const visiblePanel = document.querySelector('.compare-case:not([hidden])');
+      return [...visiblePanel.querySelectorAll('.compare-card img')].every((image) => image.complete && image.naturalWidth > 0);
+    });
+    const dimensions = await panel.locator('.compare-card img').evaluateAll((images) =>
+      images.map((image) => [image.naturalWidth, image.naturalHeight]),
+    );
+    assert.deepEqual(dimensions, [[item.before.width, item.before.height], [item.after.width, item.after.height]]);
+    assert.equal(await panel.locator('.compare-summary').innerText(), item.summary);
+  }
+
+  assert.equal(await page.locator('.compare-more-item').count(), 4);
+  assert.match(await page.locator('.compare-more').innerText(), /IM 底层迁移/);
+  assert.match(await page.locator('.compare-more').innerText(), /直播连麦记录/);
+  assert.equal(await page.locator('.compare-more img').count(), 0, 'text-only changes must not add screenshots');
   assert.equal(await page.locator('.compare-stat').count(), 3);
-  assert.match(await page.locator('.compare-summary').innerText(), /首单免费/);
-  assert.match(await page.locator('.compare-summary').innerText(), /本机号码一键登录/);
-  assert.match(await page.locator('.compare-summary').innerText(), /原有的十年运势入口/);
-  assert.match(await page.locator('.compare-points').innerText(), /品牌与登录/);
-  assert.match(await page.locator('.compare-points').innerText(), /通用分类入口/);
-  assert.match(await page.locator('.compare-points').innerText(), /61 增至 65/);
   assert.equal(await page.locator('.project-section--compare .section-heading h2').innerText(), '改造前后');
+  await page.locator('[data-compare-tab="home"]').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('.compare-tab[aria-selected="true"]').getAttribute('data-compare-tab'), 'master');
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('.compare-case:not([hidden]) .compare-case-title').innerText(), '10 次追问');
   const overflow = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
     scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),

@@ -198,17 +198,53 @@
     );
   }
 
-  function renderBeforeAfter(compare) {
-    if (!compare || !compare.before || !compare.after) return '';
+  function renderComparisonCase(item, index) {
+    var caseId = escapeHtml(item.id || 'case-' + (index + 1));
+    var note = item.note
+      ? '<p class="compare-case-note">' + escapeHtml(item.note) + '</p>'
+      : '';
+    return (
+      '<article class="compare-case" id="compare-panel-' + caseId + '" role="tabpanel" ' +
+        'aria-labelledby="compare-tab-' + caseId + '" data-compare-panel="' + caseId + '" tabindex="0"' +
+        (index === 0 ? '' : ' hidden') + '>' +
+        '<header class="compare-case-head">' +
+          '<h3 class="compare-case-title">' + escapeHtml(item.title) + '</h3>' +
+          '<span class="compare-case-tag">' + escapeHtml(item.tag || '') + '</span>' +
+        '</header>' +
+        '<p class="compare-lead">' + escapeHtml(item.lead || '') + '</p>' +
+        '<div class="compare-grid" role="group" aria-label="' + escapeHtml(item.title) + '改造前后对比">' +
+          renderComparisonCard(item.before, 'before') +
+          renderComparisonCard(item.after, 'after') +
+        '</div>' +
+        note +
+        '<p class="compare-summary">' + escapeHtml(item.summary || '') + '</p>' +
+      '</article>'
+    );
+  }
 
-    var points = asList(compare.points).map(function (point, index) {
+  function renderBeforeAfter(compare) {
+    var cases = asList(compare && compare.cases);
+    if (!cases.length) return '';
+
+    var tabs = cases.map(function (item, index) {
+      var caseId = escapeHtml(item.id || 'case-' + (index + 1));
       return (
-        '<li class="compare-point">' +
-          '<span class="compare-point-no" aria-hidden="true">' + twoDigits(index + 1) + '</span>' +
-          '<div class="compare-point-body">' +
-            '<h3 class="compare-point-title">' + escapeHtml(point.label) + '</h3>' +
-            '<p class="compare-point-detail">' + escapeHtml(point.detail) + '</p>' +
-          '</div>' +
+        '<button type="button" class="compare-tab" id="compare-tab-' + caseId + '" role="tab" ' +
+          'data-compare-tab="' + caseId + '" aria-controls="compare-panel-' + caseId + '" ' +
+          'aria-selected="' + (index === 0 ? 'true' : 'false') + '" tabindex="' + (index === 0 ? '0' : '-1') + '">' +
+          '<span class="compare-tab-no" aria-hidden="true">' + escapeHtml(item.no || twoDigits(index + 1)) + '</span>' +
+          '<span>' + escapeHtml(item.title) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    var panels = cases.map(renderComparisonCase).join('');
+
+    var more = asList(compare.alsoChanged).map(function (item) {
+      return (
+        '<li class="compare-more-item">' +
+          '<h4>' + escapeHtml(item.label) + '</h4>' +
+          '<p>' + escapeHtml(item.detail) + '</p>' +
         '</li>'
       );
     }).join('');
@@ -225,16 +261,34 @@
     return (
       '<div class="compare">' +
         '<p class="compare-intro">' + escapeHtml(compare.intro || '') + '</p>' +
-        '<div class="compare-grid" role="group" aria-label="改造前后界面对比">' +
-          renderComparisonCard(compare.before, 'before') +
-          renderComparisonCard(compare.after, 'after') +
-        '</div>' +
-        '<p class="compare-summary">' + escapeHtml(compare.summary || '') + '</p>' +
-        '<ol class="compare-points">' + points + '</ol>' +
+        '<div class="compare-tablist" role="tablist" aria-label="五组前后对比">' + tabs + '</div>' +
+        '<div class="compare-cases">' + panels + '</div>' +
+        (more
+          ? '<div class="compare-more">' +
+              '<div class="compare-more-head">' +
+                '<p class="compare-more-kicker"><span lang="en">TEXT ONLY</span> · 其余关键改动</p>' +
+                '<h3 class="compare-more-title">截图之外，也做了这些</h3>' +
+              '</div>' +
+              '<ul class="compare-more-list">' + more + '</ul>' +
+            '</div>'
+          : '') +
         (stats ? '<dl class="compare-stats" aria-label="改版数据">' + stats + '</dl>' : '') +
         (compare.footnote ? '<p class="compare-footnote">' + escapeHtml(compare.footnote) + '</p>' : '') +
       '</div>'
     );
+  }
+
+  function activateCompareCase(id) {
+    var compareTabs = Array.prototype.slice.call(panel.querySelectorAll('[data-compare-tab]'));
+    var comparePanels = Array.prototype.slice.call(panel.querySelectorAll('[data-compare-panel]'));
+    compareTabs.forEach(function (tab) {
+      var active = tab.getAttribute('data-compare-tab') === id;
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.tabIndex = active ? 0 : -1;
+    });
+    comparePanels.forEach(function (item) {
+      item.hidden = item.getAttribute('data-compare-panel') !== id;
+    });
   }
 
   function renderProject(project) {
@@ -429,9 +483,34 @@
   }
 
   panel.addEventListener('click', function (event) {
+    var compareTab = event.target.closest ? event.target.closest('[data-compare-tab]') : null;
+    if (compareTab && panel.contains(compareTab)) {
+      activateCompareCase(compareTab.getAttribute('data-compare-tab'));
+      return;
+    }
     var trigger = event.target.closest ? event.target.closest('[data-action="top"]') : null;
     if (!trigger) return;
     window.scrollTo({ top: 0, left: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  });
+
+  panel.addEventListener('keydown', function (event) {
+    var active = event.target.closest ? event.target.closest('[data-compare-tab]') : null;
+    if (!active) return;
+    var compareTabs = Array.prototype.slice.call(panel.querySelectorAll('[data-compare-tab]'));
+    var currentIndex = compareTabs.indexOf(active);
+    if (currentIndex < 0) return;
+    var nextIndex = null;
+
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % compareTabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + compareTabs.length) % compareTabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = compareTabs.length - 1;
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    var nextTab = compareTabs[nextIndex];
+    activateCompareCase(nextTab.getAttribute('data-compare-tab'));
+    nextTab.focus();
   });
 
   if (skipLink && main) {

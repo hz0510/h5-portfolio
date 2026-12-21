@@ -104,17 +104,23 @@ media: {
 - 视频建议用 `.mp4`（H.264）；大文件先压缩再放，GitHub 单文件有 100MB 限制。
 - 换图后刷新浏览器就能看到；纯静态页面不需要重新构建。
 
-### 扶摇咨询的「改造前后」双图
+### 扶摇咨询的「改造前后」五组对比
 
-扶摇项目页的 `beforeAfter` 已经填好两张真实截图和说明文字：
+扶摇项目页的 `beforeAfter.cases` 里有 5 组真实截图，用标签页切换；每组电脑端左右排列、手机端上下排列，图片和说明都来自 `projects-data.js`：
 
-- 改造前：`assets/media/fuyao/h5-before.png`，旧版 H5 首页首屏，2026-08-11 原版快照
-- 改造后：`assets/media/fuyao/h5-after.png`，当前线上 H5 首页首屏，2026-12-22 登录后截图
-- 两张图都是 `780 × 1688`（390 × 844 手机视口、2× 像素密度），来源与差异说明写在 `projects-data.js` 的 `beforeAfter` 里
-- 要换图：直接用同名文件覆盖，或修改 `beforeAfter.before.src` / `beforeAfter.after.src`、`alt`、`caption`
-- 要改文案：修改 `beforeAfter.summary`（总说明）、`beforeAfter.points`（3 条要点）、`beforeAfter.stats`（3 个数据）
+1. `home`：H5 首页整页改版
+2. `master`：师傅个人主页重做
+3. `recharge`：通话充值弹窗重构（账号余额与实付金额已打码）
+4. `first-order`：首单返现／新增「首单免费」活动页
+5. `followup`：新增「10 次追问机会」聊天套餐界面（展示未购买时的入口状态）
 
-对比区在电脑端左右排列，手机端上下排列；对应的旧版 H5 快照和来源说明在桌面 `扶摇最初版本` 文件夹。
+- 图片位于 `assets/media/fuyao/h5/`；首页、师傅主页和首单活动页是完整首屏截图（780 × 1688，390 × 844 手机视口、2× 像素密度），充值弹窗和追问弹窗只截底部面板（780 宽）
+- 第 4、5 组是新增能力：旧版没有同页，用同场景的旧版普通测算入口／聊天套餐弹窗作对照；`note` 里已经写明
+- 要换图：覆盖同名文件，或改每组 `before.src`／`after.src`、`alt`、`caption`、`width`、`height`
+- 要改文案：改 `beforeAfter.intro`、每组 `title`／`tag`／`lead`／`summary`／`note`，以及 `alsoChanged`、`stats`、`footnote`
+- 没放进截图的改动（IM、支付权益、十年运势、其他界面与稳定性）在 `alsoChanged` 里只用文字描述
+
+对应的旧版 H5 快照和来源说明在桌面 `扶摇最初版本` 文件夹。旧版截图来自 2026-08-11 服务器快照，新版截图来自 2026-12-22 登录后的当前线上页面；截图时只做了读取和界面展示，没有下单或支付。
 
 > 事实口径：旧版首页本来就有「未来十年运」这个分类入口，服务器上也有独立的旧 `/h5/`（十年运势）子站；最初的前端源码里没有的是 `pages/projects/tensyear` 原生页面、`common/tensyear.js` 统一入口逻辑及其下单页。新版是在原有入口上补齐与升级，不是从零新增「十年运势」功能。
 
