@@ -1,0 +1,149 @@
+# 项目作品集 · H5
+
+一个纯静态、手机优先的三项目作品集：**附近的人 / 扶摇咨询 / 商城项目**。
+
+- 顶部菜单切换三个项目，手机和电脑打开同一个网址都会自动适配。
+- 纯 HTML + CSS + JavaScript，**不需要服务器、不需要构建、没有外部依赖**。
+- 直接双击 `index.html` 就能预览；也可以发布到 GitHub Pages 得到公开网址。
+- 演示图片、演示视频目前用统一占位卡，直接在 `assets/js/projects-data.js` 里补路径即可。
+
+## 预览
+
+最简单：双击打开 [index.html](./index.html)。
+
+也可以在本目录启动一个本地静态服务器（可选）：
+
+```powershell
+python -m http.server 8080
+# 浏览器打开 http://localhost:8080/
+```
+
+## 三个页面
+
+| 项目 | 标识 | 首页里展示的角色 | 强调色 |
+|---|---|---|---|
+| 附近的人 | `#nearby` | 后端开发 | 墨绿 |
+| 扶摇咨询 | `#fuyao` | 前后端开发（二次开发） | 朱砂红 |
+| 商城项目 | `#mall` | 前端开发 | 靛蓝 |
+
+- 默认进入 `#nearby`；直接访问带标识的地址、刷新、前进后退都能回到对应项目。
+- 无效的项目标识会回到第一个项目。
+- 顶部菜单支持左右方向键、`Home`、`End` 切换。
+
+## 文件结构
+
+```text
+.
+├── index.html                       # 唯一页面：顶栏 + 内容容器 + 页脚
+├── assets/
+│   ├── css/style.css                # 视觉系统、响应式布局、占位卡样式
+│   ├── js/projects-data.js          # 三个项目的全部文案（最常改这里）
+│   ├── js/app.js                    # 路由、渲染、键盘交互
+│   ├── favicon.svg
+│   └── media/                       # 以后放真实截图、视频
+├── docs/plans/                      # 设计文档与实施计划
+├── tests/portfolio.test.mjs         # 自动化验收（可选，只用于开发）
+├── package.json                     # 仅测试用，站点运行不需要 Node
+├── .nojekyll                        # GitHub Pages 静态直出
+└── README.md
+```
+
+## 修改项目资料
+
+所有文案都在 [`assets/js/projects-data.js`](./assets/js/projects-data.js) 的 `window.PORTFOLIO_DATA` 里：
+
+- `projects[].title / role / category / headline / overview`：标题、角色、定位、概览
+- `facts`：首屏右侧“项目档案”卡
+- `responsibilities`：我负责的内容（建议保持 4 条）
+- `modules`：核心模块与亮点（建议保持 4 条）
+- `stack`：技术栈分组
+- `media.screenshots` / `media.video`：演示截图与视频
+
+> 当前文案为已确认版本。**扶摇咨询**这页的「我负责」是暂定提炼，后续根据最初版本与当前版本代码的差异再具体回填。
+> 不要把原项目中的密钥、账号、证书、真实域名、联系方式写进这里 —— 这个仓库会公开。
+
+## 补充演示截图和视频
+
+目录已经按项目预留：
+
+```text
+assets/media/nearby/    # 附近的人
+assets/media/fuyao/     # 扶摇咨询
+assets/media/mall/      # 商城项目
+```
+
+1. 把图片或视频放进对应目录，文件名用英文、数字、短横线。
+2. 在 `assets/js/projects-data.js` 对应项目的 `media` 中填**相对路径**（`./assets/...`）：
+
+```js
+media: {
+  screenshots: [
+    {
+      src: "./assets/media/nearby/01-nearby-list.jpg",
+      alt: "附近用户列表界面截图",
+      caption: "附近用户列表"
+    },
+    {
+      src: "./assets/media/nearby/02-chat.jpg",
+      alt: "即时聊天界面截图",
+      caption: "即时聊天"
+    }
+  ],
+  video: {
+    src: "./assets/media/nearby/demo.mp4",
+    poster: "./assets/media/nearby/demo-cover.jpg",
+    caption: "附近的人 · 功能演示"
+  }
+}
+```
+
+- 最多展示 3 个截图位；数组里没填的仍显示“演示截图 0N · 待补充”。
+- `video: null` 时显示 16:9 视频占位；填了 `src` 就变成可播放的视频控件。
+- 截图位是 4:3，图片会按比例裁切显示；界面截图建议用 16:10 或 4:3 的清晰大图。
+- 视频建议用 `.mp4`（H.264）；大文件先压缩再放，GitHub 单文件有 100MB 限制。
+- 换图后刷新浏览器就能看到；纯静态页面不需要重新构建。
+
+## 自动化验收（可选）
+
+站点本身不需要安装任何依赖。下面这些只是开发时验证布局和交互用：
+
+```powershell
+npm install
+npm test
+```
+
+测试会用本机 Chrome 或 Edge 无头模式，覆盖 375 / 768 / 1440 宽度、无横向溢出、顶部切换、hash 深链/刷新/后退、键盘操作、占位符、`file://` 直接打开、无外部请求等。
+
+## 发布到 GitHub Pages
+
+不需要服务器。只要有公开的 GitHub 仓库，就能得到 HTTPS 公开地址：
+
+1. 在 GitHub 新建一个空的 **Public** 仓库，例如 `h5-portfolio`。
+2. 在本目录推送到 GitHub：
+
+   ```powershell
+   git remote add origin https://github.com/<你的用户名>/h5-portfolio.git
+   git push -u origin main
+   ```
+
+3. 打开仓库 **Settings → Pages**：Source 选 **Deploy from a branch**，Branch 选 **main**，目录选 **`/ (root)`**，保存。
+4. 等 Actions / Pages 部署完成，网址是：
+
+   ```text
+   https://<你的用户名>.github.io/h5-portfolio/
+   ```
+
+5. 之后更新页面：改文件 → `git add . && git commit -m "..." && git push`，Pages 会自动重新部署。
+
+注意：
+
+- 免费 GitHub Pages 需要仓库是公开的。页面里没有原项目凭据，只有概览、职责和技术栈。
+- 页面全部使用相对路径，所以在 `/h5-portfolio/` 子路径下能正常显示。
+- 国内部分网络或运营商访问 GitHub Pages 可能偏慢，这一点无法保证；二维码/链接本身手机电脑都能打开。若之后想要更稳或更短，可以再考虑绑定自定义域名/其他静态托管，当前不需要。
+- `node_modules/`、`.artifacts/` 等已在 `.gitignore` 里，不要提交。
+
+## 当前仍待补
+
+- [ ] 三个项目的演示截图（每项目最多 3 张）与演示视频。
+- [ ] 扶摇咨询：对比最初版本与当前版本代码，把「我负责」改成有依据的具体改动。
+- [ ] 可选：个人姓名、一句话介绍、GitHub / 邮箱等联系方式（目前未放，避免编造）。
