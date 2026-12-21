@@ -126,6 +126,28 @@ test('project data matches the approved structure and copy', () => {
   assert.match(mall.modules[2].title, /直播/);
 });
 
+test('fuyao includes a populated before/after H5 comparison with real screenshot files', () => {
+  const fuyao = loadData().projects.find((project) => project.id === 'fuyao');
+  const compare = fuyao.beforeAfter;
+  assert.ok(compare, 'fuyao.beforeAfter must exist');
+  assert.equal(compare.before.label, '改造前');
+  assert.equal(compare.after.label, '改造后');
+  assert.equal(compare.points.length, 3);
+  assert.equal(compare.stats.length, 3);
+  assert.ok(compare.summary.length > 50, 'comparison summary should explain the redesign');
+  for (const [key, suffix] of [['before', 'before'], ['after', 'after']]) {
+    const item = compare[key];
+    assert.equal(item.src, `./assets/media/fuyao/h5-${suffix}.png`);
+    assert.ok(item.alt.length > 20, `${key} alt text`);
+    assert.ok(item.caption.length > 4, `${key} caption`);
+    assert.equal(item.width, 780);
+    assert.equal(item.height, 1688);
+    const file = path.join(ROOT, item.src.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(file), `Missing comparison image ${file}`);
+    assert.ok(fs.statSync(file).size > 500000, `Comparison image too small: ${file}`);
+  }
+});
+
 test('site is self-contained, relative, and contains no project secrets', () => {
   const files = ['index.html', 'assets/css/style.css', 'assets/js/projects-data.js', 'assets/js/app.js'];
   for (const file of files) {
@@ -316,6 +338,38 @@ test('responsive: phone / tablet / desktop widths, no overflow, column counts', 
     }
     await context.close();
   }
+});
+
+test('fuyao page renders the two real before/after screenshots with captions and notes', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}#fuyao`, { waitUntil: 'load' });
+  await page.waitForSelector('.compare-card img');
+  assert.equal(await page.locator('.compare-card').count(), 2);
+  assert.deepEqual(await page.locator('.compare-label').allInnerTexts(), ['改造前', '改造后']);
+  await page.locator('.compare-grid').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.compare-card img')].every((image) => image.complete && image.naturalWidth > 0),
+  );
+  const dimensions = await page.locator('.compare-card img').evaluateAll((images) =>
+    images.map((image) => [image.naturalWidth, image.naturalHeight]),
+  );
+  assert.deepEqual(dimensions, [[780, 1688], [780, 1688]]);
+  assert.match(await page.locator('.compare-caption').first().innerText(), /原版快照/);
+  assert.match(await page.locator('.compare-caption').last().innerText(), /当前线上/);
+  assert.equal(await page.locator('.compare-point').count(), 3);
+  assert.equal(await page.locator('.compare-stat').count(), 3);
+  assert.match(await page.locator('.compare-summary').innerText(), /首单免费/);
+  assert.match(await page.locator('.compare-summary').innerText(), /本机号码一键登录/);
+  assert.match(await page.locator('.compare-points').innerText(), /品牌与登录/);
+  assert.match(await page.locator('.compare-points').innerText(), /61 增至 65/);
+  assert.equal(await page.locator('.project-section--compare .section-heading h2').innerText(), '改造前后');
+  const overflow = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+  }));
+  assert.ok(overflow.scrollWidth <= overflow.width, `overflow after comparison render: ${JSON.stringify(overflow)}`);
+  await context.close();
 });
 
 test('media slots render real images/video once data paths are provided', async () => {

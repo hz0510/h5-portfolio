@@ -175,9 +175,82 @@
     );
   }
 
+  function renderComparisonCard(item, variant) {
+    if (!item || !item.src) return '';
+    var dimensions = '';
+    if (item.width) dimensions += ' width="' + escapeHtml(item.width) + '"';
+    if (item.height) dimensions += ' height="' + escapeHtml(item.height) + '"';
+    var caption = item.caption
+      ? '<p class="compare-caption">' + escapeHtml(item.caption) + '</p>'
+      : '';
+    return (
+      '<figure class="compare-card compare-card--' + variant + '">' +
+        '<figcaption class="compare-card-head">' +
+          '<span class="compare-stage" lang="en">' + escapeHtml(item.english || variant.toUpperCase()) + '</span>' +
+          '<span class="compare-label">' + escapeHtml(item.label) + '</span>' +
+        '</figcaption>' +
+        '<div class="compare-frame">' +
+          '<img src="' + escapeHtml(item.src) + '" alt="' + escapeHtml(item.alt || '') + '"' + dimensions +
+            ' loading="lazy" decoding="async">' +
+        '</div>' +
+        caption +
+      '</figure>'
+    );
+  }
+
+  function renderBeforeAfter(compare) {
+    if (!compare || !compare.before || !compare.after) return '';
+
+    var points = asList(compare.points).map(function (point, index) {
+      return (
+        '<li class="compare-point">' +
+          '<span class="compare-point-no" aria-hidden="true">' + twoDigits(index + 1) + '</span>' +
+          '<div class="compare-point-body">' +
+            '<h3 class="compare-point-title">' + escapeHtml(point.label) + '</h3>' +
+            '<p class="compare-point-detail">' + escapeHtml(point.detail) + '</p>' +
+          '</div>' +
+        '</li>'
+      );
+    }).join('');
+
+    var stats = asList(compare.stats).map(function (stat) {
+      return (
+        '<div class="compare-stat">' +
+          '<dt>' + escapeHtml(stat.label) + '</dt>' +
+          '<dd>' + escapeHtml(stat.value) + '</dd>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="compare">' +
+        '<p class="compare-intro">' + escapeHtml(compare.intro || '') + '</p>' +
+        '<div class="compare-grid" role="group" aria-label="改造前后界面对比">' +
+          renderComparisonCard(compare.before, 'before') +
+          renderComparisonCard(compare.after, 'after') +
+        '</div>' +
+        '<p class="compare-summary">' + escapeHtml(compare.summary || '') + '</p>' +
+        '<ol class="compare-points">' + points + '</ol>' +
+        (stats ? '<dl class="compare-stats" aria-label="改版数据">' + stats + '</dl>' : '') +
+        (compare.footnote ? '<p class="compare-footnote">' + escapeHtml(compare.footnote) + '</p>' : '') +
+      '</div>'
+    );
+  }
+
   function renderProject(project) {
     var index = ids.indexOf(project.id);
     var next = projects[(index + 1) % projects.length];
+    var comparisonHtml = '';
+    var demoNumber = '05';
+
+    if (project.beforeAfter) {
+      demoNumber = '06';
+      comparisonHtml =
+        '<section class="project-section project-section--compare" aria-label="改造前后">' +
+          sectionHeading('05', '改造前后', 'BEFORE / AFTER') +
+          renderBeforeAfter(project.beforeAfter) +
+        '</section>';
+    }
 
     return (
       '<div class="project-shell">' +
@@ -218,8 +291,10 @@
           '<div class="stack-list">' + renderStack(project.stack) + '</div>' +
         '</section>' +
 
+        comparisonHtml +
+
         '<section class="project-section project-section--media" aria-label="演示与展示">' +
-          sectionHeading('05', '演示与展示', 'DEMO') +
+          sectionHeading(demoNumber, '演示与展示', 'DEMO') +
           '<div class="media-group">' +
             '<div class="media-head"><h3 class="media-title">演示截图</h3><span class="media-meta" lang="en">DEMO SCREENS</span></div>' +
             '<div class="shot-grid" aria-label="演示截图">' + renderScreenshots(project.media) + '</div>' +
