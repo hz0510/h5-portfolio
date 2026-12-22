@@ -139,12 +139,18 @@ test('project data matches the approved structure and copy', () => {
 
   const [nearby, fuyao, mall] = data.projects;
   assert.equal(nearby.title, '附近的人');
-  assert.equal(nearby.role, '后端开发');
+  assert.equal(nearby.role, '后端开发（独立完成）');
+  assert.match(nearby.overview, /后端由我一人独立完成/);
+  assert.match(nearby.facts[1].value, /独立完成/);
+  assert.match(nearby.responsibilities[0].title, /后端全量，一人独立交付/);
   assert.equal(fuyao.title, '扶摇咨询');
   assert.match(fuyao.role, /前后端开发/);
   assert.match(fuyao.role, /二次开发/);
   assert.equal(mall.title, '商城项目');
-  assert.equal(mall.role, '前端开发');
+  assert.equal(mall.role, '前端开发（独立完成）');
+  assert.match(mall.overview, /前端由我一人独立完成/);
+  assert.match(mall.facts[1].value, /独立完成/);
+  assert.match(mall.responsibilities[0].title, /前端全量，一人独立交付/);
   assert.match(mall.overview, /商城/);
   assert.match(mall.modules[2].title, /直播/);
 });
