@@ -139,10 +139,11 @@ test('fuyao includes five populated before/after H5 cases with real screenshot f
     assert.ok(item.title && item.tag && item.lead, `${item.id} heading fields`);
     assert.ok(item.summary.length > 45, `${item.id} summary should explain the change`);
     assert.ok(item.before.label === '改造前' && item.after.label === '改造后', `${item.id} labels`);
+    assert.equal(Object.prototype.hasOwnProperty.call(item.before, 'caption'), false, `${item.id} before must not show a dated caption`);
+    assert.equal(Object.prototype.hasOwnProperty.call(item.after, 'caption'), false, `${item.id} after must not show a dated caption`);
     for (const [key, side] of [['before', item.before], ['after', item.after]]) {
       assert.match(side.src, /^\.\/assets\/media\/fuyao\/h5\/\d{2}-[a-z-]+\.webp$/);
       assert.ok(side.alt.length > 20, `${item.id} ${key} alt text`);
-      assert.ok(side.caption.length > 4, `${item.id} ${key} caption`);
       assert.equal(side.width, 780);
       assert.ok(imageSources.add(side.src), `Duplicate comparison image ${side.src}`);
       const file = path.join(ROOT, side.src.replace(/^\.\//, ''));
@@ -156,6 +157,8 @@ test('fuyao includes five populated before/after H5 cases with real screenshot f
     }
   }
   assert.equal(imageSources.size, 10);
+  assert.equal(Object.prototype.hasOwnProperty.call(compare, 'footnote'), false, 'comparison footnote is intentionally removed');
+  assert.ok(!/\b20\d{2}-\d{2}-\d{2}\b/.test(JSON.stringify(compare)), 'comparison copy must not expose specific dates');
   const totalBytes = [...imageSources].reduce((total, src) => total + fs.statSync(path.join(ROOT, src.replace(/^\.\//, ''))).size, 0);
   assert.ok(totalBytes < 700000, `all comparison images should stay under 700 KB (got ${totalBytes})`);
   assert.deepEqual(fs.readdirSync(path.join(ROOT, 'assets/media/fuyao/h5')).filter((name) => !name.endsWith('.webp')), []);
@@ -379,6 +382,7 @@ test('fuyao page renders five switchable before/after cases, real screenshots an
     assert.equal(await page.locator('.compare-tab[aria-selected="true"]').count(), 1);
     assert.deepEqual(await page.locator('.compare-case:not([hidden]) .compare-label').allInnerTexts(), ['改造前', '改造后']);
     const panel = page.locator('.compare-case:not([hidden])');
+    assert.equal(await panel.locator('.compare-caption').count(), 0, `${item.id} should not show date captions`);
     await panel.locator('.compare-grid').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => {
       const visiblePanel = document.querySelector('.compare-case:not([hidden])');
@@ -396,6 +400,8 @@ test('fuyao page renders five switchable before/after cases, real screenshots an
   assert.match(await page.locator('.compare-more').innerText(), /直播连麦记录/);
   assert.equal(await page.locator('.compare-more img').count(), 0, 'text-only changes must not add screenshots');
   assert.equal(await page.locator('.compare-stat').count(), 3);
+  assert.equal(await page.locator('.compare-footnote').count(), 0, 'footnote is intentionally removed');
+  assert.ok(!/\b20\d{2}-\d{2}-\d{2}\b/.test(await page.locator('.project-section--compare').innerText()), 'no specific dates in comparison section');
   assert.equal(await page.locator('.project-section--compare .section-heading h2').innerText(), '改造前后');
   await page.locator('[data-compare-tab="home"]').focus();
   await page.keyboard.press('ArrowRight');

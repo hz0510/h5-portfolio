@@ -805,18 +805,6 @@ svg {
   object-fit: contain;
 }
 
-.compare-caption {
-  margin: 12px 2px 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.02em;
-  line-height: 1.7;
-}
-
-.compare-card--after .compare-caption {
-  color: var(--ink);
-}
-
 .compare-summary {
   max-width: 52em;
   margin: clamp(28px, 4vw, 44px) auto 0;
@@ -914,15 +902,6 @@ svg {
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
-}
-
-.compare-footnote {
-  max-width: 54em;
-  margin: 18px auto 0;
-  color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.75;
-  text-align: center;
 }
 
 /* Five-case switcher */

@@ -180,9 +180,6 @@
     var dimensions = '';
     if (item.width) dimensions += ' width="' + escapeHtml(item.width) + '"';
     if (item.height) dimensions += ' height="' + escapeHtml(item.height) + '"';
-    var caption = item.caption
-      ? '<p class="compare-caption">' + escapeHtml(item.caption) + '</p>'
-      : '';
     return (
       '<figure class="compare-card compare-card--' + variant + '">' +
         '<figcaption class="compare-card-head">' +
@@ -193,7 +190,6 @@
           '<img src="' + escapeHtml(item.src) + '" alt="' + escapeHtml(item.alt || '') + '"' + dimensions +
             ' loading="eager" decoding="async"' + (prioritized ? ' fetchpriority="high"' : '') + '>' +
         '</div>' +
-        caption +
       '</figure>'
     );
   }
@@ -273,7 +269,6 @@
             '</div>'
           : '') +
         (stats ? '<dl class="compare-stats" aria-label="改版数据">' + stats + '</dl>' : '') +
-        (compare.footnote ? '<p class="compare-footnote">' + escapeHtml(compare.footnote) + '</p>' : '') +
       '</div>'
     );
   }
