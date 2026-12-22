@@ -74,7 +74,40 @@ window.PORTFOLIO_DATA = {
           items: ["阿里云 OSS", "阿里云短信", "号码认证", "腾讯地图", "DCloud 推送", "BuildAdmin", "Nginx", "Docker"],
         },
       ],
-      media: { screenshots: [], video: null },
+      media: {
+        screenshots: [
+          {
+            src: "./assets/media/nearby/demo/01-nearby.webp",
+            alt: "附近的人列表页：顶部是当前城市「合肥市」和筛选栏，下方展示附近用户卡片，底部导航为附近、消息、漂流瓶、我的。",
+            caption: "附近 · 列表与筛选",
+            width: 780,
+            height: 1542,
+          },
+          {
+            src: "./assets/media/nearby/demo/02-messages.webp",
+            alt: "消息页：顶部是开启通知提示，下方是会话列表，包含用户头像、昵称、最新消息和时间，底部导航当前选中「消息」。",
+            caption: "消息 · 会话列表",
+            width: 780,
+            height: 1544,
+          },
+          {
+            src: "./assets/media/nearby/demo/03-profile.webp",
+            alt: "我的页：头像、昵称、实名状态与个人主页入口；下方是实名认证、修改手机号、修改密码、问题反馈、隐私设置、关于我们、注销账号和退出登录。",
+            caption: "我的 · 账号与设置",
+            width: 780,
+            height: 1538,
+          },
+        ],
+        video: {
+          src: "./assets/media/nearby/demo/demo.mp4",
+          poster: "./assets/media/nearby/demo/demo-poster.webp",
+          caption: "附近的人 · 操作演示",
+          type: "video/mp4",
+          width: 624,
+          height: 1280,
+          orientation: "portrait",
+        },
+      },
     },
     {
       id: "fuyao",
