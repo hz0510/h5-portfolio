@@ -115,6 +115,7 @@ media: {
 5. `followup`：新增「10 次追问机会」聊天套餐界面（展示未购买时的入口状态）
 
 - 图片位于 `assets/media/fuyao/h5/`；首页、师傅主页和首单活动页是完整首屏截图（780 × 1688，390 × 844 手机视口、2× 像素密度），充值弹窗和追问弹窗只截底部面板（780 宽）
+- 截图统一为 WebP（质量 80），10 张共约 0.65 MB（原 PNG 约 4.14 MB，减少 83.8%）；打开扶摇项目时即以 `loading="eager"` 预加载，首页第一组两张还带 `fetchpriority="high"`，切换标签不再现等图片
 - 第 4、5 组是新增能力：旧版没有同页，用同场景的旧版普通测算入口／聊天套餐弹窗作对照；`note` 里已经写明
 - 要换图：覆盖同名文件，或改每组 `before.src`／`after.src`、`alt`、`caption`、`width`、`height`
 - 要改文案：改 `beforeAfter.intro`、每组 `title`／`tag`／`lead`／`summary`／`note`，以及 `alsoChanged`、`stats`、`footnote`

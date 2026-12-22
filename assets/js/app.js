@@ -175,7 +175,7 @@
     );
   }
 
-  function renderComparisonCard(item, variant) {
+  function renderComparisonCard(item, variant, prioritized) {
     if (!item || !item.src) return '';
     var dimensions = '';
     if (item.width) dimensions += ' width="' + escapeHtml(item.width) + '"';
@@ -191,7 +191,7 @@
         '</figcaption>' +
         '<div class="compare-frame">' +
           '<img src="' + escapeHtml(item.src) + '" alt="' + escapeHtml(item.alt || '') + '"' + dimensions +
-            ' loading="lazy" decoding="async">' +
+            ' loading="eager" decoding="async"' + (prioritized ? ' fetchpriority="high"' : '') + '>' +
         '</div>' +
         caption +
       '</figure>'
@@ -213,8 +213,8 @@
         '</header>' +
         '<p class="compare-lead">' + escapeHtml(item.lead || '') + '</p>' +
         '<div class="compare-grid" role="group" aria-label="' + escapeHtml(item.title) + '改造前后对比">' +
-          renderComparisonCard(item.before, 'before') +
-          renderComparisonCard(item.after, 'after') +
+          renderComparisonCard(item.before, 'before', index === 0) +
+          renderComparisonCard(item.after, 'after', index === 0) +
         '</div>' +
         note +
         '<p class="compare-summary">' + escapeHtml(item.summary || '') + '</p>' +

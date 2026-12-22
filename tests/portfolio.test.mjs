@@ -140,21 +140,25 @@ test('fuyao includes five populated before/after H5 cases with real screenshot f
     assert.ok(item.summary.length > 45, `${item.id} summary should explain the change`);
     assert.ok(item.before.label === '改造前' && item.after.label === '改造后', `${item.id} labels`);
     for (const [key, side] of [['before', item.before], ['after', item.after]]) {
-      assert.match(side.src, /^\.\/assets\/media\/fuyao\/h5\/\d{2}-[a-z-]+\.png$/);
+      assert.match(side.src, /^\.\/assets\/media\/fuyao\/h5\/\d{2}-[a-z-]+\.webp$/);
       assert.ok(side.alt.length > 20, `${item.id} ${key} alt text`);
       assert.ok(side.caption.length > 4, `${item.id} ${key} caption`);
       assert.equal(side.width, 780);
       assert.ok(imageSources.add(side.src), `Duplicate comparison image ${side.src}`);
       const file = path.join(ROOT, side.src.replace(/^\.\//, ''));
       assert.ok(fs.existsSync(file), `Missing comparison image ${file}`);
-      assert.ok(fs.statSync(file).size > 50000, `Comparison image too small: ${file}`);
-      const png = fs.readFileSync(file);
-      assert.equal(png.toString('ascii', 1, 4), 'PNG', `${file} must be PNG`);
-      assert.equal(png.readUInt32BE(16), side.width, `${file} width matches metadata`);
-      assert.equal(png.readUInt32BE(20), side.height, `${file} height matches metadata`);
+      const size = fs.statSync(file).size;
+      assert.ok(size > 20000, `Comparison image too small: ${file}`);
+      assert.ok(size < 120000, `Comparison image still too heavy: ${file} (${size} bytes)`);
+      const bytes = fs.readFileSync(file);
+      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', `${file} must be WebP`);
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `${file} must be WebP`);
     }
   }
   assert.equal(imageSources.size, 10);
+  const totalBytes = [...imageSources].reduce((total, src) => total + fs.statSync(path.join(ROOT, src.replace(/^\.\//, ''))).size, 0);
+  assert.ok(totalBytes < 700000, `all comparison images should stay under 700 KB (got ${totalBytes})`);
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'assets/media/fuyao/h5')).filter((name) => !name.endsWith('.webp')), []);
   assert.equal(compare.cases.filter((item) => item.tag === '新增能力').length, 2);
 });
 
@@ -360,6 +364,11 @@ test('fuyao page renders five switchable before/after cases, real screenshots an
   assert.equal(await page.locator('.compare-card').count(), 10);
   assert.equal(await page.locator('.compare-case:not([hidden])').count(), 1);
   assert.equal(await page.locator('.compare-tab[aria-selected="true"]').getAttribute('data-compare-tab'), 'home');
+  assert.equal(await page.locator('.compare-card img[loading="eager"]').count(), 10, 'all screenshots should start loading up front');
+  assert.equal(await page.locator('.compare-card img[fetchpriority="high"]').count(), 2, 'first pair gets priority');
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.compare-card img')].every((image) => image.complete && image.naturalWidth > 0),
+  );
 
   for (const item of cases) {
     await page.locator(`[data-compare-tab="${item.id}"]`).click();

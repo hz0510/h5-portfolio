@@ -153,7 +153,7 @@ window.PORTFOLIO_DATA = {
             before: {
               label: "改造前",
               english: "BEFORE",
-              src: "./assets/media/fuyao/h5/01-home-before.png",
+              src: "./assets/media/fuyao/h5/01-home-before.webp",
               alt: "改造前：旧版扶摇 H5 首页，标题为「扶摇咨询」，包含八个功能入口、暖色活动横幅和 1V1 咨询师列表。",
               caption: "旧版 H5 首页 · 2026-08-11 原版快照",
               width: 780,
@@ -162,7 +162,7 @@ window.PORTFOLIO_DATA = {
             after: {
               label: "改造后",
               english: "AFTER",
-              src: "./assets/media/fuyao/h5/01-home-after.png",
+              src: "./assets/media/fuyao/h5/01-home-after.webp",
               alt: "改造后：当前线上扶摇 H5 首页，标题为「扶摇」，显示新版功能图标、紫色活动横幅和蓝色私聊咨询按钮。",
               caption: "当前线上 H5 首页 · 2026-12-22 截图",
               width: 780,
@@ -180,7 +180,7 @@ window.PORTFOLIO_DATA = {
             before: {
               label: "改造前",
               english: "BEFORE",
-              src: "./assets/media/fuyao/h5/02-master-before.png",
+              src: "./assets/media/fuyao/h5/02-master-before.webp",
               alt: "改造前：旧版老师详情页，圆形头像、关注按钮、星级评分和服务经历。",
               caption: "旧版老师详情 · 2026-08-11 原版快照",
               width: 780,
@@ -189,7 +189,7 @@ window.PORTFOLIO_DATA = {
             after: {
               label: "改造后",
               english: "AFTER",
-              src: "./assets/media/fuyao/h5/02-master-after.png",
+              src: "./assets/media/fuyao/h5/02-master-after.webp",
               alt: "改造后：当前线上老师详情页，顶部全宽照片上叠放姓名与从业年限，下方为评分、咨询数、擅长领域和悬浮咨询按钮。",
               caption: "当前线上老师详情 · 2026-12-22 截图",
               width: 780,
@@ -208,7 +208,7 @@ window.PORTFOLIO_DATA = {
             before: {
               label: "改造前",
               english: "BEFORE",
-              src: "./assets/media/fuyao/h5/03-recharge-before.png",
+              src: "./assets/media/fuyao/h5/03-recharge-before.webp",
               alt: "改造前：旧版通话充值弹窗，六档通话包，底部是支付宝和微信支付两个橙色按钮。",
               caption: "旧版 · 余额不足充值弹窗",
               width: 780,
@@ -217,7 +217,7 @@ window.PORTFOLIO_DATA = {
             after: {
               label: "改造后",
               english: "AFTER",
-              src: "./assets/media/fuyao/h5/03-recharge-after.png",
+              src: "./assets/media/fuyao/h5/03-recharge-after.webp",
               alt: "改造后：当前线上通话充值弹窗，在套餐下方新增余额、余额抵扣、支付宝与微信单选、确认支付按钮；金额数字已打码。",
               caption: "新版 · 统一支付面板（金额已打码）",
               width: 780,
@@ -236,7 +236,7 @@ window.PORTFOLIO_DATA = {
             before: {
               label: "改造前",
               english: "BEFORE",
-              src: "./assets/media/fuyao/h5/04-first-order-before.png",
+              src: "./assets/media/fuyao/h5/04-first-order-before.webp",
               alt: "改造前：旧版姻缘分析报告表单页，只有姓名、性别、生辰和立即咨询入口，没有首单活动或返现提示。",
               caption: "旧版 · 普通测算入口（无首单活动）",
               width: 780,
@@ -245,7 +245,7 @@ window.PORTFOLIO_DATA = {
             after: {
               label: "改造后",
               english: "AFTER",
-              src: "./assets/media/fuyao/h5/04-first-order-after.png",
+              src: "./assets/media/fuyao/h5/04-first-order-after.webp",
               alt: "改造后：新版首单免费活动页，顶部写买任意一项测算 100% 返余额，四个测算入口中选中了姻缘分析，下方写明支付后立即返还到余额。",
               caption: "新版 ·「首单免费」活动页（新增）",
               width: 780,
@@ -264,7 +264,7 @@ window.PORTFOLIO_DATA = {
             before: {
               label: "改造前",
               english: "BEFORE",
-              src: "./assets/media/fuyao/h5/05-followup-before.png",
+              src: "./assets/media/fuyao/h5/05-followup-before.webp",
               alt: "改造前：旧版聊天中的选择咨询服务弹窗，纵向排列多个普通咨询服务套餐，底部是去支付按钮。",
               caption: "旧版 ·「选择咨询服务」套餐弹窗",
               width: 780,
@@ -273,7 +273,7 @@ window.PORTFOLIO_DATA = {
             after: {
               label: "改造后",
               english: "AFTER",
-              src: "./assets/media/fuyao/h5/05-followup-after.png",
+              src: "./assets/media/fuyao/h5/05-followup-after.webp",
               alt: "改造后：新版聊天套餐弹窗，顶部是聊天套餐和定制套餐双 Tab，聊天套餐列表顶部新增 10 次追问机会、仅限购买一次、24 元和立即购买按钮。",
               caption: "新版 · 聊天套餐双 Tab + 追问卡",
               width: 780,
