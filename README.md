@@ -6,6 +6,7 @@
 - 纯 HTML + CSS + JavaScript，**不需要服务器、不需要构建、没有外部依赖**。
 - 直接双击 `index.html` 就能预览；也可以发布到 GitHub Pages 得到公开网址。
 - 三个项目都已填入演示截图和演示视频。
+- 视频默认不下载，只显示封面；点击播放才加载。三支演示视频从 31.1 MB 压到 3.84 MB（减少 87.7%）。
 
 ## 预览
 
@@ -107,19 +108,19 @@ media: {
 ### 扶摇咨询当前的演示媒体
 
 - 三张截图：`assets/media/fuyao/demo/01-dream.webp`（梦境解析）、`02-shouxiang.webp`（手相预测）、`03-report.webp`（心理图谱），均为 780 × 1688 的当前线上截图
-- 视频：`assets/media/fuyao/demo/demo.mp4`，手机竖屏录屏（624 × 1280，约 30.7 秒，H.264 + AAC），原样保存在仓库
-- 封面：`assets/media/fuyao/demo/demo-poster.webp`，取自视频开头的品牌画面；`orientation: "portrait"` 会套用居中竖屏框，视频本身用 `preload="metadata"`，点击后才加载完整视频
+- 视频：`assets/media/fuyao/demo/demo-480.mp4`，由提供的手机竖屏录屏压缩（480 × 984，24 fps，约 30.7 秒，H.264 + AAC，约 710 KB）
+- 封面：`assets/media/fuyao/demo/demo-poster.webp`，取自视频开头的品牌画面；`orientation: "portrait"` 会套用居中竖屏框，视频本身用 `preload="none"`，点击播放前不下载
 
 ### 附近的人当前的演示媒体
 
 - 三张截图：`assets/media/nearby/demo/01-nearby.webp`（附近列表与筛选）、`02-messages.webp`（消息会话列表）、`03-profile.webp`（我的：账号与设置）；由提供的三张截图缩放到 780 宽后转为 WebP
-- 视频：`assets/media/nearby/demo/demo.mp4`，手机竖屏录屏（624 × 1280，约 33.1 秒，H.264 + AAC），原样保存在仓库
+- 视频：`assets/media/nearby/demo/demo-480.mp4`，由提供的手机竖屏录屏压缩（480 × 984，24 fps，约 33.2 秒，H.264 + AAC，约 770 KB）
 - 封面：`assets/media/nearby/demo/demo-poster.webp`，取自视频中的「附近的人」列表画面
 
 ### 商城项目当前的演示媒体
 
 - 三张截图：`assets/media/mall/demo/01-home.webp`（首页：推荐与活动入口）、`02-product.webp`（商品详情与购买入口）、`03-my.webp`（我的：会员与个人中心）；由提供的三张截图缩放到 780 宽后转为 WebP
-- 视频：`assets/media/mall/demo/demo.mp4`，手机竖屏录屏（624 × 1280，约 66.6 秒，H.264 + AAC），原样保存在仓库
+- 视频：`assets/media/mall/demo/demo-480.mp4`，由提供的手机竖屏录屏压缩（480 × 984，24 fps，约 66.7 秒，H.264 + AAC，约 2.36 MB）
 - 封面：`assets/media/mall/demo/demo-poster.webp`，取自视频中的商城首页画面
 
 ### 扶摇咨询的「改造前后」五组对比

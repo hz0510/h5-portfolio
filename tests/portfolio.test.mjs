@@ -223,12 +223,12 @@ test('fuyao demo section has three real screenshots and the supplied portrait vi
   }
 
   const video = media.video;
-  assert.equal(video.src, './assets/media/fuyao/demo/demo.mp4');
+  assert.equal(video.src, './assets/media/fuyao/demo/demo-480.mp4');
   assert.equal(video.poster, './assets/media/fuyao/demo/demo-poster.webp');
   assert.equal(video.type, 'video/mp4');
   assert.equal(video.orientation, 'portrait');
-  assert.equal(video.width, 624);
-  assert.equal(video.height, 1280);
+  assert.equal(video.width, 480);
+  assert.equal(video.height, 984);
   assert.ok(video.caption.length > 3);
   const videoFile = path.join(ROOT, video.src.replace(/^\.\//, ''));
   const posterFile = path.join(ROOT, video.poster.replace(/^\.\//, ''));
@@ -236,7 +236,7 @@ test('fuyao demo section has three real screenshots and the supplied portrait vi
   assert.ok(fs.existsSync(posterFile), 'Missing demo video poster');
   const videoBytes = fs.readFileSync(videoFile);
   assert.equal(videoBytes.toString('ascii', 4, 8), 'ftyp', 'demo video is an MP4 container');
-  assert.ok(videoBytes.length > 5000000, 'demo video should be the supplied recording');
+  assert.ok(videoBytes.length > 500000 && videoBytes.length < 1000000, 'fuyao demo video should stay below 1 MB');
   const posterBytes = fs.readFileSync(posterFile);
   assert.equal(posterBytes.toString('ascii', 8, 12), 'WEBP');
   assert.ok(posterBytes.length > 1000);
@@ -264,12 +264,12 @@ test('nearby demo section has three real screenshots and the supplied portrait v
   }
 
   const video = media.video;
-  assert.equal(video.src, './assets/media/nearby/demo/demo.mp4');
+  assert.equal(video.src, './assets/media/nearby/demo/demo-480.mp4');
   assert.equal(video.poster, './assets/media/nearby/demo/demo-poster.webp');
   assert.equal(video.type, 'video/mp4');
   assert.equal(video.orientation, 'portrait');
-  assert.equal(video.width, 624);
-  assert.equal(video.height, 1280);
+  assert.equal(video.width, 480);
+  assert.equal(video.height, 984);
   assert.ok(video.caption.length > 3);
   const videoFile = path.join(ROOT, video.src.replace(/^\.\//, ''));
   const posterFile = path.join(ROOT, video.poster.replace(/^\.\//, ''));
@@ -277,7 +277,7 @@ test('nearby demo section has three real screenshots and the supplied portrait v
   assert.ok(fs.existsSync(posterFile), 'Missing nearby demo poster');
   const videoBytes = fs.readFileSync(videoFile);
   assert.equal(videoBytes.toString('ascii', 4, 8), 'ftyp', 'nearby video is an MP4 container');
-  assert.ok(videoBytes.length > 5000000, 'nearby video should be the supplied recording');
+  assert.ok(videoBytes.length > 500000 && videoBytes.length < 1000000, 'nearby demo video should stay below 1 MB');
   const posterBytes = fs.readFileSync(posterFile);
   assert.equal(posterBytes.toString('ascii', 8, 12), 'WEBP');
   assert.ok(posterBytes.length > 5000);
@@ -305,12 +305,12 @@ test('mall demo section has three real screenshots and the supplied portrait vid
   }
 
   const video = media.video;
-  assert.equal(video.src, './assets/media/mall/demo/demo.mp4');
+  assert.equal(video.src, './assets/media/mall/demo/demo-480.mp4');
   assert.equal(video.poster, './assets/media/mall/demo/demo-poster.webp');
   assert.equal(video.type, 'video/mp4');
   assert.equal(video.orientation, 'portrait');
-  assert.equal(video.width, 624);
-  assert.equal(video.height, 1280);
+  assert.equal(video.width, 480);
+  assert.equal(video.height, 984);
   assert.ok(video.caption.length > 3);
   const videoFile = path.join(ROOT, video.src.replace(/^\.\//, ''));
   const posterFile = path.join(ROOT, video.poster.replace(/^\.\//, ''));
@@ -318,7 +318,7 @@ test('mall demo section has three real screenshots and the supplied portrait vid
   assert.ok(fs.existsSync(posterFile), 'Missing mall demo poster');
   const videoBytes = fs.readFileSync(videoFile);
   assert.equal(videoBytes.toString('ascii', 4, 8), 'ftyp', 'mall video is an MP4 container');
-  assert.ok(videoBytes.length > 15000000, 'mall video should be the supplied recording');
+  assert.ok(videoBytes.length > 1500000 && videoBytes.length < 3000000, 'mall demo video should stay below 3 MB');
   const posterBytes = fs.readFileSync(posterFile);
   assert.equal(posterBytes.toString('ascii', 8, 12), 'WEBP');
   assert.ok(posterBytes.length > 5000);
@@ -531,6 +531,7 @@ test('fuyao page renders five switchable before/after cases, real screenshots an
   assert.equal(await page.locator('.compare-tab[aria-selected="true"]').getAttribute('data-compare-tab'), 'home');
   assert.equal(await page.locator('.compare-card img[loading="eager"]').count(), 10, 'all screenshots should start loading up front');
   assert.equal(await page.locator('.compare-card img[fetchpriority="high"]').count(), 2, 'first pair gets priority');
+  assert.equal(await page.locator('.compare-card img[fetchpriority="low"]').count(), 8, 'remaining pairs get lower priority');
   await page.waitForFunction(() =>
     [...document.querySelectorAll('.compare-card img')].every((image) => image.complete && image.naturalWidth > 0),
   );
@@ -605,18 +606,20 @@ test('fuyao demo section renders three portrait screenshots and a playable portr
 
     const video = page.locator('.video-card video');
     assert.equal(await video.count(), 1);
+    assert.equal(await video.getAttribute('preload'), 'none', 'video downloads are deferred until play');
     assert.equal(await page.locator('.video-card--portrait').count(), 1, 'portrait video gets a centered mobile-shaped frame');
     assert.equal(await video.getAttribute('poster'), './assets/media/fuyao/demo/demo-poster.webp');
     await video.scrollIntoViewIfNeeded();
+    await video.evaluate((player) => player.load());
     await page.waitForFunction(() => {
       const player = document.querySelector('.video-card video');
       return player.readyState >= 1 && player.videoWidth > 0;
     }, null, { timeout: 20000 });
-    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [624, 1280]);
-    assert.match(await video.evaluate((player) => player.currentSrc), /demo\.mp4$/);
+    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [480, 984]);
+    assert.match(await video.evaluate((player) => player.currentSrc), /demo-480\.mp4$/);
     const videoBox = await video.boundingBox();
     assert.ok(videoBox.width <= 371, 'portrait video stays narrow enough to show the full screen recording');
-    assert.ok(Math.abs(videoBox.width / videoBox.height - 624 / 1280) < 0.03);
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 480 / 984) < 0.03);
     const overflow = await page.evaluate(() => ({
       width: document.documentElement.clientWidth,
       scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
@@ -654,18 +657,20 @@ test('nearby demo section renders three portrait screenshots and a playable port
     }
     const video = page.locator('.video-card video');
     assert.equal(await video.count(), 1);
+    assert.equal(await video.getAttribute('preload'), 'none', 'video downloads are deferred until play');
     assert.equal(await page.locator('.video-card--portrait').count(), 1, 'nearby video uses the centered portrait frame');
     assert.equal(await video.getAttribute('poster'), './assets/media/nearby/demo/demo-poster.webp');
     await video.scrollIntoViewIfNeeded();
+    await video.evaluate((player) => player.load());
     await page.waitForFunction(() => {
       const player = document.querySelector('.video-card video');
       return player.readyState >= 1 && player.videoWidth > 0;
     }, null, { timeout: 20000 });
-    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [624, 1280]);
-    assert.match(await video.evaluate((player) => player.currentSrc), /demo\.mp4$/);
+    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [480, 984]);
+    assert.match(await video.evaluate((player) => player.currentSrc), /demo-480\.mp4$/);
     const videoBox = await video.boundingBox();
     assert.ok(videoBox.width <= 371);
-    assert.ok(Math.abs(videoBox.width / videoBox.height - 624 / 1280) < 0.03);
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 480 / 984) < 0.03);
     const overflow = await page.evaluate(() => ({
       width: document.documentElement.clientWidth,
       scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
@@ -703,18 +708,20 @@ test('mall demo section renders three portrait screenshots and a playable portra
     }
     const video = page.locator('.video-card video');
     assert.equal(await video.count(), 1);
+    assert.equal(await video.getAttribute('preload'), 'none', 'video downloads are deferred until play');
     assert.equal(await page.locator('.video-card--portrait').count(), 1, 'mall video uses the centered portrait frame');
     assert.equal(await video.getAttribute('poster'), './assets/media/mall/demo/demo-poster.webp');
     await video.scrollIntoViewIfNeeded();
+    await video.evaluate((player) => player.load());
     await page.waitForFunction(() => {
       const player = document.querySelector('.video-card video');
       return player.readyState >= 1 && player.videoWidth > 0;
     }, null, { timeout: 20000 });
-    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [624, 1280]);
-    assert.match(await video.evaluate((player) => player.currentSrc), /demo\.mp4$/);
+    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [480, 984]);
+    assert.match(await video.evaluate((player) => player.currentSrc), /demo-480\.mp4$/);
     const videoBox = await video.boundingBox();
     assert.ok(videoBox.width <= 371);
-    assert.ok(Math.abs(videoBox.width / videoBox.height - 624 / 1280) < 0.03);
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 480 / 984) < 0.03);
     const overflow = await page.evaluate(() => ({
       width: document.documentElement.clientWidth,
       scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),

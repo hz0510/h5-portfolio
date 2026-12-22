@@ -164,7 +164,7 @@
         : '';
       return (
         '<figure class="' + videoClass + '">' +
-          '<video controls preload="metadata" playsinline' + dimensions + poster + '>' +
+          '<video controls preload="none" playsinline' + dimensions + poster + '>' +
             '<source src="' + escapeHtml(video.src) + '" type="' + escapeHtml(video.type || 'video/mp4') + '">' +
             '当前浏览器不支持视频播放。' +
           '</video>' +
@@ -196,7 +196,7 @@
         '</figcaption>' +
         '<div class="compare-frame">' +
           '<img src="' + escapeHtml(item.src) + '" alt="' + escapeHtml(item.alt || '') + '"' + dimensions +
-            ' loading="eager" decoding="async"' + (prioritized ? ' fetchpriority="high"' : '') + '>' +
+            ' loading="eager" decoding="async"' + (prioritized ? ' fetchpriority="high"' : ' fetchpriority="low"') + '>' +
         '</div>' +
       '</figure>'
     );
