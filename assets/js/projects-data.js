@@ -429,7 +429,40 @@ window.PORTFOLIO_DATA = {
         { label: "支付", items: ["微信支付", "支付宝支付"] },
         { label: "运行终端", items: ["App", "H5"] },
       ],
-      media: { screenshots: [], video: null },
+      media: {
+        screenshots: [
+          {
+            src: "./assets/media/mall/demo/01-home.webp",
+            alt: "商城首页：顶部活动入口和穿搭指南，推荐、同城、关注频道，轮播横幅与活动卡片，下方为商品推荐和底部导航。",
+            caption: "首页 · 推荐与活动入口",
+            width: 780,
+            height: 1544,
+          },
+          {
+            src: "./assets/media/mall/demo/02-product.webp",
+            alt: "商品详情页：大图展示洗护商品，下方有价格与商品名称、商家信息，以及聊一聊和立即购买按钮。",
+            caption: "商品详情 · 购买入口",
+            width: 780,
+            height: 1544,
+          },
+          {
+            src: "./assets/media/mall/demo/03-my.webp",
+            alt: "我的页面：头像昵称、积分、互动、关注、足迹统计，会员权益卡，常用功能入口和设置列表。",
+            caption: "我的 · 会员与个人中心",
+            width: 780,
+            height: 1546,
+          },
+        ],
+        video: {
+          src: "./assets/media/mall/demo/demo.mp4",
+          poster: "./assets/media/mall/demo/demo-poster.webp",
+          caption: "商城项目 · 操作演示",
+          type: "video/mp4",
+          width: 624,
+          height: 1280,
+          orientation: "portrait",
+        },
+      },
     },
   ],
 };

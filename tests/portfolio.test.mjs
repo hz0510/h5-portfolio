@@ -128,13 +128,8 @@ test('project data matches the approved structure and copy', () => {
     assert.ok(project.modules.every((item) => item.no && item.title && item.detail), `${project.id} module fields`);
     assert.ok(project.responsibilities.every((item) => item.title && item.detail), `${project.id} responsibility fields`);
     assert.ok(project.stack.every((group) => group.label && group.items.length > 0), `${project.id} stack fields`);
-    if (project.id === 'fuyao' || project.id === 'nearby') {
-      assert.equal(project.media.screenshots.length, 3, `${project.id} demo screenshots are populated`);
-      assert.ok(project.media.video && project.media.video.src, `${project.id} demo video is populated`);
-    } else {
-      assert.deepEqual(project.media.screenshots, [], `${project.id} screenshots start empty`);
-      assert.equal(project.media.video, null, `${project.id} video starts empty`);
-    }
+    assert.equal(project.media.screenshots.length, 3, `${project.id} demo screenshots are populated`);
+    assert.ok(project.media.video && project.media.video.src, `${project.id} demo video is populated`);
   }
 
   const [nearby, fuyao, mall] = data.projects;
@@ -283,6 +278,47 @@ test('nearby demo section has three real screenshots and the supplied portrait v
   const videoBytes = fs.readFileSync(videoFile);
   assert.equal(videoBytes.toString('ascii', 4, 8), 'ftyp', 'nearby video is an MP4 container');
   assert.ok(videoBytes.length > 5000000, 'nearby video should be the supplied recording');
+  const posterBytes = fs.readFileSync(posterFile);
+  assert.equal(posterBytes.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(posterBytes.length > 5000);
+});
+
+test('mall demo section has three real screenshots and the supplied portrait video', () => {
+  const mall = loadData().projects.find((project) => project.id === 'mall');
+  const media = mall.media;
+  assert.equal(media.screenshots.length, 3);
+  assert.deepEqual(media.screenshots.map((shot) => shot.caption), ['首页 · 推荐与活动入口', '商品详情 · 购买入口', '我的 · 会员与个人中心']);
+  assert.deepEqual(media.screenshots.map((shot) => shot.src), [
+    './assets/media/mall/demo/01-home.webp',
+    './assets/media/mall/demo/02-product.webp',
+    './assets/media/mall/demo/03-my.webp',
+  ]);
+  assert.deepEqual(media.screenshots.map((shot) => [shot.width, shot.height]), [[780, 1544], [780, 1544], [780, 1546]]);
+  for (const shot of media.screenshots) {
+    assert.ok(shot.alt.length > 30, `${shot.caption} needs descriptive alt text`);
+    const file = path.join(ROOT, shot.src.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(file), `Missing mall demo screenshot ${file}`);
+    const bytes = fs.readFileSync(file);
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.ok(bytes.length > 10000 && bytes.length < 100000, `Mall demo screenshot should stay light: ${file}`);
+  }
+
+  const video = media.video;
+  assert.equal(video.src, './assets/media/mall/demo/demo.mp4');
+  assert.equal(video.poster, './assets/media/mall/demo/demo-poster.webp');
+  assert.equal(video.type, 'video/mp4');
+  assert.equal(video.orientation, 'portrait');
+  assert.equal(video.width, 624);
+  assert.equal(video.height, 1280);
+  assert.ok(video.caption.length > 3);
+  const videoFile = path.join(ROOT, video.src.replace(/^\.\//, ''));
+  const posterFile = path.join(ROOT, video.poster.replace(/^\.\//, ''));
+  assert.ok(fs.existsSync(videoFile), 'Missing mall demo video');
+  assert.ok(fs.existsSync(posterFile), 'Missing mall demo poster');
+  const videoBytes = fs.readFileSync(videoFile);
+  assert.equal(videoBytes.toString('ascii', 4, 8), 'ftyp', 'mall video is an MP4 container');
+  assert.ok(videoBytes.length > 15000000, 'mall video should be the supplied recording');
   const posterBytes = fs.readFileSync(posterFile);
   assert.equal(posterBytes.toString('ascii', 8, 12), 'WEBP');
   assert.ok(posterBytes.length > 5000);
@@ -635,6 +671,55 @@ test('nearby demo section renders three portrait screenshots and a playable port
       scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
     }));
     assert.ok(overflow.scrollWidth <= overflow.width, `overflow after nearby demo media at ${width}: ${JSON.stringify(overflow)}`);
+    await context.close();
+  }
+});
+
+test('mall demo section renders three portrait screenshots and a playable portrait video', async () => {
+  const expectedCaptions = ['首页 · 推荐与活动入口', '商品详情 · 购买入口', '我的 · 会员与个人中心'];
+  const expectedDimensions = [[780, 1544], [780, 1544], [780, 1546]];
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}#mall`, { waitUntil: 'load' });
+    await page.waitForSelector('.shot-card img');
+    assert.equal(await page.locator('.shot-placeholder').count(), 0, 'mall demo screenshot placeholders are filled');
+    assert.equal(await page.locator('.video-placeholder').count(), 0, 'mall demo video placeholder is filled');
+    assert.equal(await page.locator('.shot-card img').count(), 3);
+    assert.deepEqual(await page.locator('.shot-caption').allInnerTexts(), expectedCaptions);
+    await page.locator('.shot-grid').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.shot-card img')].every((image) => image.complete && image.naturalWidth > 0),
+    );
+    const dimensions = await page.locator('.shot-card img').evaluateAll((images) =>
+      images.map((image) => [image.naturalWidth, image.naturalHeight]),
+    );
+    assert.deepEqual(dimensions, expectedDimensions);
+    const shotBox = await page.locator('.shot-card img').first().boundingBox();
+    assert.ok(Math.abs(shotBox.width / shotBox.height - 780 / 1544) < 0.02, 'mall screenshots keep their full portrait ratio');
+    if (width === 1440) {
+      const columns = await page.locator('.shot-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length);
+      assert.equal(columns, 3, 'three mall demo screenshots sit side by side on desktop');
+    }
+    const video = page.locator('.video-card video');
+    assert.equal(await video.count(), 1);
+    assert.equal(await page.locator('.video-card--portrait').count(), 1, 'mall video uses the centered portrait frame');
+    assert.equal(await video.getAttribute('poster'), './assets/media/mall/demo/demo-poster.webp');
+    await video.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const player = document.querySelector('.video-card video');
+      return player.readyState >= 1 && player.videoWidth > 0;
+    }, null, { timeout: 20000 });
+    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [624, 1280]);
+    assert.match(await video.evaluate((player) => player.currentSrc), /demo\.mp4$/);
+    const videoBox = await video.boundingBox();
+    assert.ok(videoBox.width <= 371);
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 624 / 1280) < 0.03);
+    const overflow = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    }));
+    assert.ok(overflow.scrollWidth <= overflow.width, `overflow after mall demo media at ${width}: ${JSON.stringify(overflow)}`);
     await context.close();
   }
 });
