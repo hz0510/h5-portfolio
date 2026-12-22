@@ -139,20 +139,31 @@ test('project data matches the approved structure and copy', () => {
 
   const [nearby, fuyao, mall] = data.projects;
   assert.equal(nearby.title, '附近的人');
-  assert.equal(nearby.role, '后端开发（独立完成）');
-  assert.match(nearby.overview, /后端由我一人独立完成/);
-  assert.match(nearby.facts[1].value, /独立完成/);
-  assert.match(nearby.responsibilities[0].title, /后端全量，一人独立交付/);
+  assert.equal(nearby.role, '后端开发');
+  assert.equal(nearby.facts[1].value, '后端开发');
   assert.equal(fuyao.title, '扶摇咨询');
   assert.match(fuyao.role, /前后端开发/);
   assert.match(fuyao.role, /二次开发/);
   assert.equal(mall.title, '商城项目');
-  assert.equal(mall.role, '前端开发（独立完成）');
-  assert.match(mall.overview, /前端由我一人独立完成/);
-  assert.match(mall.facts[1].value, /独立完成/);
-  assert.match(mall.responsibilities[0].title, /前端全量，一人独立交付/);
+  assert.equal(mall.role, '前端开发');
+  assert.equal(mall.facts[1].value, '前端开发');
   assert.match(mall.overview, /商城/);
   assert.match(mall.modules[2].title, /直播/);
+
+  for (const project of [nearby, mall]) {
+    const text = JSON.stringify(project);
+    for (const phrase of ['独立完成', '一个人', '一人独立', '由我一人', '全量，一人']) {
+      assert.ok(!text.includes(phrase), `${project.id} should show responsibility scope without self-promotional wording: ${phrase}`);
+    }
+  }
+  const nearbyScope = JSON.stringify([nearby.overview, nearby.facts, nearby.responsibilities]);
+  for (const keyword of ['ThinkPHP 8', 'Workerman', 'Redis GEO', 'JWT', '阿里云 OSS', '腾讯地图', 'BuildAdmin', 'think-queue']) {
+    assert.ok(nearbyScope.includes(keyword), `nearby backend duties should cover ${keyword}`);
+  }
+  const mallScope = JSON.stringify([mall.overview, mall.responsibilities]);
+  for (const keyword of ['商品', '订单', '支付', '社区', '直播', '腾讯云 IM', 'Vuex', 'App', 'H5', '售后', '商家']) {
+    assert.ok(mallScope.includes(keyword), `mall frontend duties should cover ${keyword}`);
+  }
 });
 
 test('fuyao includes five populated before/after H5 cases with real screenshot files', () => {
