@@ -299,7 +299,40 @@ window.PORTFOLIO_DATA = {
           { label: "工程版本", value: "3.6.7 → 8.9.8" },
         ],
       },
-      media: { screenshots: [], video: null },
+      media: {
+        screenshots: [
+          {
+            src: "./assets/media/fuyao/demo/01-dream.webp",
+            alt: "梦境解析页：深紫星空背景，上方是梦境描述输入框和黄色提交咨询按钮，下方是真实案例卡片。",
+            caption: "梦境解析",
+            width: 780,
+            height: 1688,
+          },
+          {
+            src: "./assets/media/fuyao/demo/02-shouxiang.webp",
+            alt: "手相预测页：紫黑背景中是一只手掌线稿，周围环绕事业、爱情、健康、财富等图标，底部是开启探索按钮。",
+            caption: "手相预测",
+            width: 780,
+            height: 1688,
+          },
+          {
+            src: "./assets/media/fuyao/demo/03-report.webp",
+            alt: "心理图谱页：深色界面展示心灵维度雷达图、近 7 日心理能量趋势曲线和本周状态摘要。",
+            caption: "心理图谱",
+            width: 780,
+            height: 1688,
+          },
+        ],
+        video: {
+          src: "./assets/media/fuyao/demo/demo.mp4",
+          poster: "./assets/media/fuyao/demo/demo-poster.webp",
+          caption: "扶摇咨询 · 操作演示",
+          type: "video/mp4",
+          width: 624,
+          height: 1280,
+          orientation: "portrait",
+        },
+      },
     },
     {
       id: "mall",

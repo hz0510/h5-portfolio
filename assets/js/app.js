@@ -117,12 +117,16 @@
   function renderScreenshot(shot, index) {
     var number = twoDigits(index + 1);
     if (shot && typeof shot === 'object' && shot.src) {
+      var dimensions = '';
+      if (shot.width) dimensions += ' width="' + escapeHtml(shot.width) + '"';
+      if (shot.height) dimensions += ' height="' + escapeHtml(shot.height) + '"';
       var caption = shot.caption
         ? '<figcaption class="shot-caption">' + escapeHtml(shot.caption) + '</figcaption>'
         : '';
       return (
         '<figure class="shot-card">' +
-          '<img src="' + escapeHtml(shot.src) + '" alt="' + escapeHtml(shot.alt || '') + '" loading="lazy">' +
+          '<img src="' + escapeHtml(shot.src) + '" alt="' + escapeHtml(shot.alt || '') + '"' + dimensions +
+            ' loading="lazy" decoding="async">' +
           caption +
         '</figure>'
       );
@@ -151,12 +155,16 @@
     var video = media && media.video;
     if (video && typeof video === 'object' && video.src) {
       var poster = video.poster ? ' poster="' + escapeHtml(video.poster) + '"' : '';
+      var dimensions = '';
+      if (video.width) dimensions += ' width="' + escapeHtml(video.width) + '"';
+      if (video.height) dimensions += ' height="' + escapeHtml(video.height) + '"';
+      var videoClass = video.orientation === 'portrait' ? 'video-card video-card--portrait' : 'video-card';
       var caption = video.caption
         ? '<figcaption class="video-caption">' + escapeHtml(video.caption) + '</figcaption>'
         : '';
       return (
-        '<figure class="video-card">' +
-          '<video controls preload="metadata" playsinline' + poster + '>' +
+        '<figure class="' + videoClass + '">' +
+          '<video controls preload="metadata" playsinline' + dimensions + poster + '>' +
             '<source src="' + escapeHtml(video.src) + '" type="' + escapeHtml(video.type || 'video/mp4') + '">' +
             '当前浏览器不支持视频播放。' +
           '</video>' +

@@ -1175,9 +1175,10 @@ svg {
 }
 
 .shot-card img {
+  display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  height: auto;
+  background: var(--paper);
 }
 
 .shot-caption,
@@ -1245,9 +1246,25 @@ svg {
 }
 
 .video-card video {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   background: #161613;
+}
+
+.video-card--portrait {
+  width: 100%;
+  max-width: 370px;
+  margin: 0 auto;
+}
+
+.video-card--portrait video {
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.video-card--portrait .video-caption {
+  text-align: center;
 }
 
 /* --------------------------------------------------------------------------

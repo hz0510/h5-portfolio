@@ -60,8 +60,26 @@ before(async () => {
         '.js': 'text/javascript; charset=utf-8',
         '.svg': 'image/svg+xml',
         '.json': 'application/json; charset=utf-8',
+        '.webp': 'image/webp',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.mp4': 'video/mp4',
       }[path.extname(file).toLowerCase()] || 'application/octet-stream';
-      response.writeHead(200, { 'content-type': mime });
+      const size = fs.statSync(file).size;
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range || '');
+      if (range) {
+        const start = range[1] ? Number(range[1]) : 0;
+        const end = range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        response.writeHead(206, {
+          'content-type': mime,
+          'accept-ranges': 'bytes',
+          'content-range': `bytes ${start}-${end}/${size}`,
+          'content-length': end - start + 1,
+        });
+        fs.createReadStream(file, { start, end }).pipe(response);
+        return;
+      }
+      response.writeHead(200, { 'content-type': mime, 'accept-ranges': 'bytes', 'content-length': size });
       fs.createReadStream(file).pipe(response);
     } catch {
       response.writeHead(500);
@@ -110,8 +128,13 @@ test('project data matches the approved structure and copy', () => {
     assert.ok(project.modules.every((item) => item.no && item.title && item.detail), `${project.id} module fields`);
     assert.ok(project.responsibilities.every((item) => item.title && item.detail), `${project.id} responsibility fields`);
     assert.ok(project.stack.every((group) => group.label && group.items.length > 0), `${project.id} stack fields`);
-    assert.deepEqual(project.media.screenshots, [], `${project.id} screenshots start empty`);
-    assert.equal(project.media.video, null, `${project.id} video starts empty`);
+    if (project.id === 'fuyao') {
+      assert.equal(project.media.screenshots.length, 3, 'Fuyao demo screenshots are populated');
+      assert.ok(project.media.video && project.media.video.src, 'Fuyao demo video is populated');
+    } else {
+      assert.deepEqual(project.media.screenshots, [], `${project.id} screenshots start empty`);
+      assert.equal(project.media.video, null, `${project.id} video starts empty`);
+    }
   }
 
   const [nearby, fuyao, mall] = data.projects;
@@ -163,6 +186,48 @@ test('fuyao includes five populated before/after H5 cases with real screenshot f
   assert.ok(totalBytes < 700000, `all comparison images should stay under 700 KB (got ${totalBytes})`);
   assert.deepEqual(fs.readdirSync(path.join(ROOT, 'assets/media/fuyao/h5')).filter((name) => !name.endsWith('.webp')), []);
   assert.equal(compare.cases.filter((item) => item.tag === '新增能力').length, 2);
+});
+
+test('fuyao demo section has three real screenshots and the supplied portrait video', () => {
+  const fuyao = loadData().projects.find((project) => project.id === 'fuyao');
+  const media = fuyao.media;
+  assert.equal(media.screenshots.length, 3);
+  assert.deepEqual(media.screenshots.map((shot) => shot.caption), ['梦境解析', '手相预测', '心理图谱']);
+  assert.deepEqual(media.screenshots.map((shot) => shot.src), [
+    './assets/media/fuyao/demo/01-dream.webp',
+    './assets/media/fuyao/demo/02-shouxiang.webp',
+    './assets/media/fuyao/demo/03-report.webp',
+  ]);
+  for (const shot of media.screenshots) {
+    assert.equal(shot.width, 780);
+    assert.equal(shot.height, 1688);
+    assert.ok(shot.alt.length > 30, `${shot.caption} needs descriptive alt text`);
+    const file = path.join(ROOT, shot.src.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(file), `Missing demo screenshot ${file}`);
+    const bytes = fs.readFileSync(file);
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.ok(bytes.length > 20000 && bytes.length < 60000, `Demo screenshot should stay light: ${file}`);
+  }
+
+  const video = media.video;
+  assert.equal(video.src, './assets/media/fuyao/demo/demo.mp4');
+  assert.equal(video.poster, './assets/media/fuyao/demo/demo-poster.webp');
+  assert.equal(video.type, 'video/mp4');
+  assert.equal(video.orientation, 'portrait');
+  assert.equal(video.width, 624);
+  assert.equal(video.height, 1280);
+  assert.ok(video.caption.length > 3);
+  const videoFile = path.join(ROOT, video.src.replace(/^\.\//, ''));
+  const posterFile = path.join(ROOT, video.poster.replace(/^\.\//, ''));
+  assert.ok(fs.existsSync(videoFile), 'Missing demo video');
+  assert.ok(fs.existsSync(posterFile), 'Missing demo video poster');
+  const videoBytes = fs.readFileSync(videoFile);
+  assert.equal(videoBytes.toString('ascii', 4, 8), 'ftyp', 'demo video is an MP4 container');
+  assert.ok(videoBytes.length > 5000000, 'demo video should be the supplied recording');
+  const posterBytes = fs.readFileSync(posterFile);
+  assert.equal(posterBytes.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(posterBytes.length > 1000);
 });
 
 test('site is self-contained, relative, and contains no project secrets', () => {
@@ -241,8 +306,10 @@ test('phone: tabs, hash routing, reload, back, placeholders, keyboard and overfl
   );
   assert.notEqual(accentAfter, accentBefore, 'accent colour should follow the active project');
   assert.equal(await page.evaluate(() => window.scrollY), 0, 'switching project scrolls to top');
-  assert.equal(await page.locator('.shot-placeholder').count(), 3);
-  assert.equal(await page.locator('.video-placeholder').count(), 1);
+  assert.equal(await page.locator('.shot-placeholder').count(), 0);
+  assert.equal(await page.locator('.video-placeholder').count(), 0);
+  assert.equal(await page.locator('.shot-card img').count(), 3);
+  assert.equal(await page.locator('.video-card video').count(), 1);
 
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#project-panel h1');
@@ -414,6 +481,54 @@ test('fuyao page renders five switchable before/after cases, real screenshots an
   }));
   assert.ok(overflow.scrollWidth <= overflow.width, `overflow after comparison render: ${JSON.stringify(overflow)}`);
   await context.close();
+});
+
+test('fuyao demo section renders three portrait screenshots and a playable portrait video', async () => {
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}#fuyao`, { waitUntil: 'load' });
+    await page.waitForSelector('.shot-card img');
+    assert.equal(await page.locator('.shot-placeholder').count(), 0, 'demo screenshot placeholders are filled');
+    assert.equal(await page.locator('.video-placeholder').count(), 0, 'demo video placeholder is filled');
+    assert.equal(await page.locator('.shot-card img').count(), 3);
+    assert.deepEqual(await page.locator('.shot-caption').allInnerTexts(), ['梦境解析', '手相预测', '心理图谱']);
+    await page.locator('.shot-grid').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.shot-card img')].every((image) => image.complete && image.naturalWidth > 0),
+    );
+    const dimensions = await page.locator('.shot-card img').evaluateAll((images) =>
+      images.map((image) => [image.naturalWidth, image.naturalHeight]),
+    );
+    assert.deepEqual(dimensions, [[780, 1688], [780, 1688], [780, 1688]]);
+    const shotBox = await page.locator('.shot-card img').first().boundingBox();
+    assert.ok(Math.abs(shotBox.width / shotBox.height - 780 / 1688) < 0.02, 'screenshots show in full portrait, not cropped');
+    if (width === 1440) {
+      const columns = await page.locator('.shot-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length);
+      assert.equal(columns, 3, 'three demo screenshots sit side by side on desktop');
+    }
+
+    const video = page.locator('.video-card video');
+    assert.equal(await video.count(), 1);
+    assert.equal(await page.locator('.video-card--portrait').count(), 1, 'portrait video gets a centered mobile-shaped frame');
+    assert.equal(await video.getAttribute('poster'), './assets/media/fuyao/demo/demo-poster.webp');
+    await video.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const player = document.querySelector('.video-card video');
+      return player.readyState >= 1 && player.videoWidth > 0;
+    }, null, { timeout: 20000 });
+    assert.deepEqual(await video.evaluate((player) => [player.videoWidth, player.videoHeight]), [624, 1280]);
+    assert.match(await video.evaluate((player) => player.currentSrc), /demo\.mp4$/);
+    const videoBox = await video.boundingBox();
+    assert.ok(videoBox.width <= 371, 'portrait video stays narrow enough to show the full screen recording');
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 624 / 1280) < 0.03);
+    const overflow = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    }));
+    assert.ok(overflow.scrollWidth <= overflow.width, `overflow after demo media at ${width}: ${JSON.stringify(overflow)}`);
+    await context.close();
+  }
 });
 
 test('media slots render real images/video once data paths are provided', async () => {
